@@ -1,0 +1,44 @@
+[package]
+name = "visio2draw"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "Visio2Draw"
+path = "src/main.rs"
+
+[dependencies]
+cfb = "0.7"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+roxmltree = "0.20"
+base64 = "0.22"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+png = "0.17"
+resvg = "0.44"
+tiny-skia = "0.11"
+rayon = "1.10"
+clap = { version = "4.5", features = ["derive"] }
+eframe = { version = "0.30", default-features = false, features = ["default_fonts", "glow"] }
+rfd = "0.15"
+byteorder = "1.5"
+tempfile = "3.14"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Memory",
+    "Win32_System_Com",
+    "Win32_System_Console",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_GdiPlus",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[build-dependencies]
+winres = "0.1.12"

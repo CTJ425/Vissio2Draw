@@ -1,0 +1,23 @@
+# Rust build artifacts
+/rust/target/
+target/
+
+# Python build artifacts & caches
+__pycache__/
+*.py[cod]
+*$py.class
+/build/
+/dist/
+/Visio2Draw_py.exe
+/Visio2Draw.spec
+
+# Local stencil inputs & generated conversion outputs
+/Visio/
+/output/
+/previews/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
