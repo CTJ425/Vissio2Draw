@@ -473,6 +473,70 @@ fn flat_button_styled(
     response
 }
 
+fn draw_pixel_icon(ui: &mut egui::Ui, icon: &egui::TextureHandle, size: f32) {
+    let rect = ui
+        .allocate_exact_size(egui::vec2(size, size), egui::Sense::hover())
+        .0;
+    if ui.is_rect_visible(rect) {
+        ui.painter().image(
+            icon.id(),
+            rect,
+            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            egui::Color32::WHITE,
+        );
+    }
+}
+
+fn pixel_checkbox(
+    ui: &mut egui::Ui,
+    checked: &mut bool,
+    label: &str,
+    icons: &UiIcons,
+    pal: &ThemePalette,
+) -> egui::Response {
+    let font_id = egui::FontId::proportional(12.5);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font_id, pal.text_primary);
+    let box_size = 16.0_f32;
+    let total_w = box_size + 7.0 + galley.rect.width();
+    let total_h = box_size.max(galley.rect.height()).max(20.0);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(total_w, total_h), egui::Sense::click());
+    if resp.clicked() {
+        *checked = !*checked;
+    }
+    if ui.is_rect_visible(rect) {
+        let icon = if *checked {
+            &icons.check_box_on
+        } else {
+            &icons.check_box_off
+        };
+        let box_rect = egui::Rect::from_center_size(
+            egui::pos2(rect.min.x + box_size * 0.5, rect.center().y),
+            egui::vec2(box_size, box_size),
+        );
+        if resp.hovered() {
+            ui.painter().rect_stroke(
+                box_rect.expand(1.5),
+                egui::Rounding::same(2.0_f32),
+                egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(59, 130, 246)),
+            );
+        }
+        ui.painter().image(
+            icon.id(),
+            box_rect,
+            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            egui::Color32::WHITE,
+        );
+        let text_pos = egui::pos2(
+            rect.min.x + box_size + 7.0,
+            rect.center().y - galley.rect.height() * 0.5,
+        );
+        ui.painter().galley(text_pos, galley, pal.text_primary);
+    }
+    resp
+}
+
 fn draw_pill(ui: &mut egui::Ui, text: &str, bg: egui::Color32, fg: egui::Color32) {
     let font_id = egui::FontId::monospace(10.5);
     let galley = ui.painter().layout_no_wrap(text.to_string(), font_id, fg);
@@ -491,6 +555,7 @@ fn draw_pill(ui: &mut egui::Ui, text: &str, bg: egui::Color32, fg: egui::Color32
 
 fn theme_segment_button(
     ui: &mut egui::Ui,
+    icon: Option<&egui::TextureHandle>,
     label: &str,
     selected: bool,
     pal: &ThemePalette,
@@ -502,7 +567,8 @@ fn theme_segment_button(
         pal.text_secondary
     };
     let galley = ui.painter().layout_no_wrap(label.to_string(), font_id, fg);
-    let size = egui::vec2(galley.rect.width() + 14.0, 24.0);
+    let icon_w = if icon.is_some() { 16.0 + 5.0 } else { 0.0 };
+    let size = egui::vec2(icon_w + galley.rect.width() + 14.0, 24.0);
     let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
     if ui.is_rect_visible(rect) {
         let bg = if selected {
@@ -519,10 +585,22 @@ fn theme_segment_button(
             egui::Rounding::same(4.0_f32),
             egui::Stroke::new(1.0_f32, pal.card_border),
         );
-        let pos = egui::pos2(
-            rect.center().x - galley.rect.width() * 0.5,
-            rect.center().y - galley.rect.height() * 0.5,
-        );
+        let total_inner = icon_w + galley.rect.width();
+        let mut cursor_x = rect.center().x - total_inner * 0.5;
+        if let Some(ic) = icon {
+            let ic_rect = egui::Rect::from_center_size(
+                egui::pos2(cursor_x + 8.0, rect.center().y),
+                egui::vec2(16.0, 16.0),
+            );
+            ui.painter().image(
+                ic.id(),
+                ic_rect,
+                egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                egui::Color32::WHITE,
+            );
+            cursor_x += 21.0;
+        }
+        let pos = egui::pos2(cursor_x, rect.center().y - galley.rect.height() * 0.5);
         ui.painter().galley(pos, galley, fg);
     }
     resp
@@ -626,7 +704,7 @@ impl eframe::App for Visio2DrawApp {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let logo_rect = ui
-                        .allocate_exact_size(egui::vec2(34.0, 34.0), egui::Sense::hover())
+                        .allocate_exact_size(egui::vec2(32.0, 32.0), egui::Sense::hover())
                         .0;
                     ui.painter().image(
                         icons.app_logo.id(),
@@ -638,22 +716,14 @@ impl eframe::App for Visio2DrawApp {
                     ui.add_space(6.0);
 
                     ui.vertical(|ui| {
-                        ui.horizontal(|ui| {
-                            ui.heading(
-                                egui::RichText::new("Visio2Draw")
-                                    .color(pal.text_primary)
-                                    .strong(),
-                            );
-                            draw_pill(
-                                ui,
-                                "Rust Native",
-                                egui::Color32::from_rgb(59, 130, 246),
-                                egui::Color32::WHITE,
-                            );
-                        });
+                        ui.heading(
+                            egui::RichText::new("Visio2Draw")
+                                .color(pal.text_primary)
+                                .strong(),
+                        );
                         ui.label(
                             egui::RichText::new(
-                                "Visio 圖件 (.vss / .vssx / .zip) 轉 draw.io 圖庫 / SVG / PNG 工作台",
+                                "Visio 圖件 (.vss / .vssx / .zip) 轉 draw.io 圖庫 / SVG / PNG",
                             )
                             .color(pal.text_secondary)
                             .size(11.5),
@@ -661,7 +731,7 @@ impl eframe::App for Visio2DrawApp {
                     });
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        // Status Badge
+                        // Status Badge with pixel icon
                         if self.is_converting {
                             draw_pill(
                                 ui,
@@ -669,6 +739,7 @@ impl eframe::App for Visio2DrawApp {
                                 egui::Color32::from_rgb(245, 158, 11),
                                 egui::Color32::BLACK,
                             );
+                            draw_pixel_icon(ui, &icons.status_busy, 16.0);
                             ui.spinner();
                         } else {
                             draw_pill(
@@ -677,15 +748,17 @@ impl eframe::App for Visio2DrawApp {
                                 egui::Color32::from_rgb(16, 185, 129),
                                 egui::Color32::WHITE,
                             );
+                            draw_pixel_icon(ui, &icons.check_ok, 16.0);
                         }
 
-                        ui.add_space(10.0);
+                        ui.add_space(8.0);
                         ui.separator();
                         ui.add_space(6.0);
 
-                        // Theme Segmented Switcher (System / Dark / Light)
+                        // Theme Segmented Switcher (System / Dark / Light) with pixel-art icons
                         if theme_segment_button(
                             ui,
+                            Some(&icons.theme_system),
                             "系統 System",
                             self.theme_mode == ThemeMode::System,
                             &pal,
@@ -696,6 +769,7 @@ impl eframe::App for Visio2DrawApp {
                         }
                         if theme_segment_button(
                             ui,
+                            Some(&icons.theme_moon),
                             "深色 Dark",
                             self.theme_mode == ThemeMode::Dark,
                             &pal,
@@ -706,6 +780,7 @@ impl eframe::App for Visio2DrawApp {
                         }
                         if theme_segment_button(
                             ui,
+                            Some(&icons.theme_sun),
                             "淺色 Light",
                             self.theme_mode == ThemeMode::Light,
                             &pal,
@@ -725,18 +800,29 @@ impl eframe::App for Visio2DrawApp {
             });
 
         // ==========================================
-        // 2. Bottom Bar (Visual Progress Bar + Collapsible Log Drawer)
+        // 2. Bottom Bar (Visual Progress Bar + Collapsible Log Drawer + Version/Author Footer)
         // ==========================================
         egui::TopBottomPanel::bottom("bottom_status_panel")
             .frame(
                 egui::Frame::none()
                     .fill(pal.card_bg)
                     .stroke(egui::Stroke::new(1.0_f32, pal.card_border))
-                    .inner_margin(egui::Margin::symmetric(16.0, 10.0)),
+                    .inner_margin(egui::Margin {
+                        left: 16.0,
+                        right: 16.0,
+                        top: 9.0,
+                        bottom: 7.0,
+                    }),
             )
             .show(ctx, |ui| {
                 // Status text + Collapsible Log Toggle Row
                 ui.horizontal(|ui| {
+                    let status_ic = if self.is_converting {
+                        &icons.status_busy
+                    } else {
+                        &icons.check_ok
+                    };
+                    draw_pixel_icon(ui, status_ic, 16.0);
                     ui.label(
                         egui::RichText::new(&self.status_text)
                             .color(pal.text_primary)
@@ -746,11 +832,19 @@ impl eframe::App for Visio2DrawApp {
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let toggle_label = if self.show_logs {
-                            format!("收起詳細紀錄 ▼ ({})", self.logs.len())
+                            format!("收起詳細紀錄 ({})", self.logs.len())
                         } else {
-                            format!("展開詳細紀錄 ▲ ({})", self.logs.len())
+                            format!("展開詳細紀錄 ({})", self.logs.len())
                         };
-                        if theme_segment_button(ui, &toggle_label, self.show_logs, &pal).clicked() {
+                        if theme_segment_button(
+                            ui,
+                            Some(&icons.log_console),
+                            &toggle_label,
+                            self.show_logs,
+                            &pal,
+                        )
+                        .clicked()
+                        {
                             self.show_logs = !self.show_logs;
                         }
 
@@ -758,7 +852,7 @@ impl eframe::App for Visio2DrawApp {
                             && flat_button_styled(
                                 ui,
                                 &icons.clear_log,
-                                13.0,
+                                16.0,
                                 "清除紀錄",
                                 pal.btn_neutral_bg,
                                 pal.btn_neutral_hover,
@@ -819,6 +913,15 @@ impl eframe::App for Visio2DrawApp {
                                 });
                         });
                 }
+
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(format!("v{} @ Ivan Chen", env!("CARGO_PKG_VERSION")))
+                            .color(pal.text_muted)
+                            .size(11.0),
+                    );
+                });
             });
 
         // ==========================================
@@ -855,12 +958,15 @@ impl eframe::App for Visio2DrawApp {
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
 
-                                ui.label(
-                                    egui::RichText::new("輸出與轉換設定 (Output Settings)")
-                                        .color(pal.text_primary)
-                                        .strong()
-                                        .size(13.5),
-                                );
+                                ui.horizontal(|ui| {
+                                    draw_pixel_icon(ui, &icons.settings_gear, 16.0);
+                                    ui.label(
+                                        egui::RichText::new("輸出與轉換設定 (Output Settings)")
+                                            .color(pal.text_primary)
+                                            .strong()
+                                            .size(13.5),
+                                    );
+                                });
                                 ui.add_space(6.0);
 
                                 // 1. Output Directory
@@ -880,8 +986,8 @@ impl eframe::App for Visio2DrawApp {
                                     let half_w = (ui.available_width() - 8.0) * 0.5;
                                     if flat_button_styled(
                                         ui,
-                                        &icons.folder_open,
-                                        14.0,
+                                        &icons.folder_search,
+                                        16.0,
                                         "瀏覽目錄...",
                                         pal.btn_neutral_bg,
                                         pal.btn_neutral_hover,
@@ -899,7 +1005,7 @@ impl eframe::App for Visio2DrawApp {
                                     if flat_button_styled(
                                         ui,
                                         &icons.folder_open,
-                                        14.0,
+                                        16.0,
                                         "開啟資料夾",
                                         pal.btn_neutral_bg,
                                         pal.btn_neutral_hover,
@@ -938,8 +1044,8 @@ impl eframe::App for Visio2DrawApp {
                                     );
                                     if flat_button_styled(
                                         ui,
-                                        &icons.file_item,
-                                        14.0,
+                                        &icons.save_floppy,
+                                        16.0,
                                         "另存新檔...",
                                         pal.btn_neutral_bg,
                                         pal.btn_neutral_hover,
@@ -978,10 +1084,28 @@ impl eframe::App for Visio2DrawApp {
                                         .strong()
                                         .size(12.0),
                                 );
-                                ui.add_space(2.0);
-                                ui.checkbox(&mut self.fmt_drawio, "draw.io 元件庫 (.xml)");
-                                ui.checkbox(&mut self.fmt_svg, "SVG 獨立向量圖 (.svg)");
-                                ui.checkbox(&mut self.fmt_png, "PNG 獨立點陣圖 (.png)");
+                                ui.add_space(3.0);
+                                pixel_checkbox(
+                                    ui,
+                                    &mut self.fmt_drawio,
+                                    "draw.io 元件庫 (.xml)",
+                                    icons,
+                                    &pal,
+                                );
+                                pixel_checkbox(
+                                    ui,
+                                    &mut self.fmt_svg,
+                                    "SVG 獨立向量圖 (.svg)",
+                                    icons,
+                                    &pal,
+                                );
+                                pixel_checkbox(
+                                    ui,
+                                    &mut self.fmt_png,
+                                    "PNG 獨立點陣圖 (.png)",
+                                    icons,
+                                    &pal,
+                                );
 
                                 ui.add_space(6.0);
                                 ui.separator();
@@ -1000,8 +1124,14 @@ impl eframe::App for Visio2DrawApp {
                                             .desired_width(52.0),
                                     );
                                 });
-                                ui.add_space(2.0);
-                                ui.checkbox(&mut self.all_masters, "包含原廠橫幅與版權聲明頁");
+                                ui.add_space(3.0);
+                                pixel_checkbox(
+                                    ui,
+                                    &mut self.all_masters,
+                                    "包含原廠橫幅與版權聲明頁",
+                                    icons,
+                                    &pal,
+                                );
                             });
 
                         ui.add_space(6.0);
@@ -1023,7 +1153,7 @@ impl eframe::App for Visio2DrawApp {
                         let resp = flat_button_styled(
                             ui,
                             &icons.convert_play,
-                            18.0,
+                            16.0,
                             btn_text,
                             bg_col,
                             hover_col,
@@ -1069,6 +1199,7 @@ impl eframe::App for Visio2DrawApp {
 
                         // Queue Toolbar Header
                         ui.horizontal(|ui| {
+                            draw_pixel_icon(ui, &icons.queue_list, 16.0);
                             ui.label(
                                 egui::RichText::new("待轉換檔案與資料夾清單")
                                     .strong()
@@ -1083,7 +1214,7 @@ impl eframe::App for Visio2DrawApp {
                                 if flat_button_styled(
                                     ui,
                                     &icons.trash,
-                                    14.0,
+                                    16.0,
                                     "清空",
                                     egui::Color32::from_rgb(239, 68, 68),
                                     egui::Color32::from_rgb(220, 38, 38),
@@ -1100,7 +1231,7 @@ impl eframe::App for Visio2DrawApp {
                                 if flat_button_styled(
                                     ui,
                                     &icons.add_folder,
-                                    14.0,
+                                    16.0,
                                     "新增資料夾...",
                                     egui::Color32::from_rgb(245, 158, 11),
                                     egui::Color32::from_rgb(217, 119, 6),
@@ -1120,7 +1251,7 @@ impl eframe::App for Visio2DrawApp {
                                 if flat_button_styled(
                                     ui,
                                     &icons.add_file,
-                                    14.0,
+                                    16.0,
                                     "新增檔案...",
                                     egui::Color32::from_rgb(59, 130, 246),
                                     egui::Color32::from_rgb(37, 99, 235),
@@ -1176,12 +1307,12 @@ impl eframe::App for Visio2DrawApp {
                                     ui.set_width(ui.available_width());
                                     ui.set_min_height(avail_h - 32.0);
                                     ui.vertical_centered(|ui| {
-                                        let top_pad = ((avail_h - 140.0) * 0.5).max(16.0);
+                                        let top_pad = ((avail_h - 156.0) * 0.5).max(16.0);
                                         ui.add_space(top_pad);
 
                                         let dz_rect = ui
                                             .allocate_exact_size(
-                                                egui::vec2(48.0, 48.0),
+                                                egui::vec2(64.0, 64.0),
                                                 egui::Sense::hover(),
                                             )
                                             .0;
@@ -1324,7 +1455,7 @@ impl eframe::App for Visio2DrawApp {
                                                                 let ic_rect =
                                                                     egui::Rect::from_center_size(
                                                                         rect.center(),
-                                                                        egui::vec2(14.0, 14.0),
+                                                                        egui::vec2(16.0, 16.0),
                                                                     );
                                                                 ui.painter().image(
                                                                     icons.remove_cross.id(),
@@ -1355,7 +1486,7 @@ impl eframe::App for Visio2DrawApp {
                             ui.horizontal(|ui| {
                                 let dz_rect = ui
                                     .allocate_exact_size(
-                                        egui::vec2(14.0, 14.0),
+                                        egui::vec2(16.0, 16.0),
                                         egui::Sense::hover(),
                                     )
                                     .0;
@@ -1389,8 +1520,8 @@ impl eframe::App for Visio2DrawApp {
 pub fn run_gui(initial_inputs: Vec<PathBuf>) -> Result<(), eframe::Error> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([960.0_f32, 680.0_f32])
-            .with_min_inner_size([820.0_f32, 540.0_f32])
+            .with_inner_size([960.0_f32, 700.0_f32])
+            .with_min_inner_size([840.0_f32, 560.0_f32])
             .with_title("Visio2Draw - Stencil Converter to draw.io / SVG / PNG")
             .with_icon(crate::icons::app_icon_data()),
         ..Default::default()

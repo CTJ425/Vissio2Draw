@@ -432,6 +432,292 @@ pub static CLEAR_LOG: PixelIcon = PixelIcon {
     palette: PALETTE,
 };
 
+pub static THEME_SUN_ROWS: &[&str] = &[
+    ".......##.......",
+    "......#YY#......",
+    "..##...##...##..",
+    "..#o#......#o#..",
+    "...#..####..#...",
+    "....#YYYYYY#....",
+    ".##.#YoYYoY#.##.",
+    "#YY##YYYYYY##YY#",
+    ".##.#YYYYYY#.##.",
+    "....#YoYYoY#....",
+    "...#..####..#...",
+    "..#o#......#o#..",
+    "..##...##...##..",
+    "......#YY#......",
+    ".......##.......",
+    "................",
+];
+
+pub static THEME_SUN: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: THEME_SUN_ROWS,
+    palette: PALETTE,
+};
+
+pub static THEME_MOON_ROWS: &[&str] = &[
+    "................",
+    ".....######.....",
+    "...##YYYYYY#....",
+    "..#YYYYYYY#.....",
+    ".#YYYYYY##...#..",
+    ".#YYYYY#....#W#.",
+    ".#YYYY#......#..",
+    ".#YYYY#.........",
+    ".#YYYY#....#....",
+    ".#YYYYY#..#C#...",
+    ".#YYYYYY#..#....",
+    "..#YYYYYYY#.....",
+    "...##YYYYYY#....",
+    ".....######.....",
+    "................",
+    "................",
+];
+
+pub static THEME_MOON: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: THEME_MOON_ROWS,
+    palette: PALETTE,
+};
+
+pub static THEME_SYSTEM_ROWS: &[&str] = &[
+    "................",
+    ".##############.",
+    ".#gggggggggggg#.",
+    ".#g##########g#.",
+    ".#g#bbbWWCCC#g#.",
+    ".#g#bbbWWCCC#g#.",
+    ".#g#BBBBEEEE#g#.",
+    ".#g#BBBBEEEE#g#.",
+    ".#g##########g#.",
+    ".#gggggggggggg#.",
+    ".##############.",
+    ".....######.....",
+    ".....#dddd#.....",
+    "...##########...",
+    "...#gggggggg#...",
+    "....########....",
+];
+
+pub static THEME_SYSTEM: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: THEME_SYSTEM_ROWS,
+    palette: PALETTE,
+};
+
+pub static SAVE_FLOPPY_ROWS: &[&str] = &[
+    "................",
+    ".############...",
+    ".#bWddddddWb##..",
+    ".#bWddddddWb#b#.",
+    ".#bWddddddWb#b#.",
+    ".#bWddddddWb#b#.",
+    ".#bW######Wb#b#.",
+    ".#bbbbbbbbbbbb#.",
+    ".#bWWWWWWWWWWb#.",
+    ".#bW########Wb#.",
+    ".#bWCCCCCCCCWb#.",
+    ".#bW########Wb#.",
+    ".#bWWWWWWWWWWb#.",
+    ".#bWWWWWWWWWWb#.",
+    ".##############.",
+    "................",
+];
+
+pub static SAVE_FLOPPY: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: SAVE_FLOPPY_ROWS,
+    palette: PALETTE,
+};
+
+pub static FOLDER_SEARCH_ROWS: &[&str] = &[
+    "...#####........",
+    "..#ooooo#.......",
+    ".#ooooooo#######",
+    "#oYYYYYYYYYYYYY#",
+    "#oooooooooooooo#",
+    "#oooo#####ooooo#",
+    "#ooo#CCCCC#oooo#",
+    "#ooo#CcCCC#oooo#",
+    "#ooo#CCCCC#oooo#",
+    "#oooo#####ooooo#",
+    "#ooooooooo##ooo#",
+    "#oooooooooo##oo#",
+    "#ooooooooooo##o#",
+    ".#############o#",
+    "..............#.",
+    "................",
+];
+
+pub static FOLDER_SEARCH: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: FOLDER_SEARCH_ROWS,
+    palette: PALETTE,
+};
+
+pub static SETTINGS_GEAR_ROWS: &[&str] = &[
+    "......####......",
+    "......#gg#......",
+    "..##..#gg#..##..",
+    ".#gg##GGGG##gg#.",
+    ".#gGGGGGGGGGGg#.",
+    "..#GGG####GGG#..",
+    "###GG#....#GG###",
+    "#ggGG#....#GGgg#",
+    "#ggGG#....#GGgg#",
+    "###GG#....#GG###",
+    "..#GGG####GGG#..",
+    ".#gGGGGGGGGGGg#.",
+    ".#gg##GGGG##gg#.",
+    "..##..#gg#..##..",
+    "......#gg#......",
+    "......####......",
+];
+
+pub static SETTINGS_GEAR: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: SETTINGS_GEAR_ROWS,
+    palette: PALETTE,
+};
+
+pub static LOG_CONSOLE_ROWS: &[&str] = &[
+    "................",
+    ".##############.",
+    ".#dddddddddddd#.",
+    ".#d#KKKKKKKK#d#.",
+    ".#d#KeKKKKKK#d#.",
+    ".#d#KKeKKKKK#d#.",
+    ".#d#KeKKKKKK#d#.",
+    ".#d#KKKWWWWK#d#.",
+    ".#d#KKKKKKKK#d#.",
+    ".#d#KKKKKKKK#d#.",
+    ".#d##########d#.",
+    ".#dddddddddddd#.",
+    ".##############.",
+    "................",
+    "................",
+    "................",
+];
+
+pub static LOG_CONSOLE: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: LOG_CONSOLE_ROWS,
+    palette: PALETTE,
+};
+
+pub static STATUS_BUSY_ROWS: &[&str] = &[
+    "..############..",
+    "..#YYYYYYYYYY#..",
+    "...#gWWWWWWg#...",
+    "...#gWooooWg#...",
+    "....#gWooWg#....",
+    ".....#gWWg#.....",
+    "......#oo#......",
+    "......#oo#......",
+    ".....#gWWg#.....",
+    "....#gWccWg#....",
+    "...#gWooooWg#...",
+    "...#gWYYYYWg#...",
+    "..#YYYYYYYYYY#..",
+    "..############..",
+    "................",
+    "................",
+];
+
+pub static STATUS_BUSY: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: STATUS_BUSY_ROWS,
+    palette: PALETTE,
+};
+
+pub static QUEUE_LIST_ROWS: &[&str] = &[
+    ".....######.....",
+    "....#oooooo#....",
+    "..###YYYYYY###..",
+    ".#d##YYYYYY##d#.",
+    ".#dWWWWWWWWWWd#.",
+    ".#dWEW#####WWd#.",
+    ".#dWWWWWWWWWWd#.",
+    ".#dWEW#####WWd#.",
+    ".#dWWWWWWWWWWd#.",
+    ".#dWbW#####WWd#.",
+    ".#dWWWWWWWWWWd#.",
+    ".#dWWWWWWWWWWd#.",
+    ".#dWWWWWWWWWWd#.",
+    ".#dddddddddddd#.",
+    "..############..",
+    "................",
+];
+
+pub static QUEUE_LIST: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: QUEUE_LIST_ROWS,
+    palette: PALETTE,
+};
+
+pub static CHECK_BOX_OFF_ROWS: &[&str] = &[
+    "................",
+    ".##############.",
+    ".#GGGGGGGGGGGG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GWWWWWWWWWWG#.",
+    ".#GGGGGGGGGGGG#.",
+    ".##############.",
+    "................",
+];
+
+pub static CHECK_BOX_OFF: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: CHECK_BOX_OFF_ROWS,
+    palette: PALETTE,
+};
+
+pub static CHECK_BOX_ON_ROWS: &[&str] = &[
+    "................",
+    ".##############.",
+    ".#EEEEEEEEEEEE#.",
+    ".#EEEEEEEEEEEE#.",
+    ".#EEEEEEEEEWWE#.",
+    ".#EEEEEEEEWWEE#.",
+    ".#EEEEEEEWWEEE#.",
+    ".#EEWEEEWWEEEE#.",
+    ".#EEWWEEWEEEEE#.",
+    ".#EEEWWWWEEEEE#.",
+    ".#EEEEWWEEEEEE#.",
+    ".#EEEEEEEEEEEE#.",
+    ".#EEEEEEEEEEEE#.",
+    ".#EEEEEEEEEEEE#.",
+    ".##############.",
+    "................",
+];
+
+pub static CHECK_BOX_ON: PixelIcon = PixelIcon {
+    width: 16,
+    height: 16,
+    rows: CHECK_BOX_ON_ROWS,
+    palette: PALETTE,
+};
+
 pub fn app_icon_data() -> egui::IconData {
     let rgba = APP_LOGO.to_rgba();
     egui::IconData {
@@ -448,6 +734,17 @@ pub struct UiIcons {
     pub add_folder: egui::TextureHandle,
     pub trash: egui::TextureHandle,
     pub folder_open: egui::TextureHandle,
+    pub folder_search: egui::TextureHandle,
+    pub save_floppy: egui::TextureHandle,
+    pub settings_gear: egui::TextureHandle,
+    pub log_console: egui::TextureHandle,
+    pub theme_sun: egui::TextureHandle,
+    pub theme_moon: egui::TextureHandle,
+    pub theme_system: egui::TextureHandle,
+    pub status_busy: egui::TextureHandle,
+    pub queue_list: egui::TextureHandle,
+    pub check_box_off: egui::TextureHandle,
+    pub check_box_on: egui::TextureHandle,
     pub convert_play: egui::TextureHandle,
     pub file_item: egui::TextureHandle,
     pub folder_item: egui::TextureHandle,
@@ -465,6 +762,17 @@ impl UiIcons {
             add_folder: ADD_FOLDER.to_texture(ctx, "add_folder"),
             trash: TRASH.to_texture(ctx, "trash"),
             folder_open: FOLDER_OPEN.to_texture(ctx, "folder_open"),
+            folder_search: FOLDER_SEARCH.to_texture(ctx, "folder_search"),
+            save_floppy: SAVE_FLOPPY.to_texture(ctx, "save_floppy"),
+            settings_gear: SETTINGS_GEAR.to_texture(ctx, "settings_gear"),
+            log_console: LOG_CONSOLE.to_texture(ctx, "log_console"),
+            theme_sun: THEME_SUN.to_texture(ctx, "theme_sun"),
+            theme_moon: THEME_MOON.to_texture(ctx, "theme_moon"),
+            theme_system: THEME_SYSTEM.to_texture(ctx, "theme_system"),
+            status_busy: STATUS_BUSY.to_texture(ctx, "status_busy"),
+            queue_list: QUEUE_LIST.to_texture(ctx, "queue_list"),
+            check_box_off: CHECK_BOX_OFF.to_texture(ctx, "check_box_off"),
+            check_box_on: CHECK_BOX_ON.to_texture(ctx, "check_box_on"),
             convert_play: CONVERT_PLAY.to_texture(ctx, "convert_play"),
             file_item: FILE_ITEM.to_texture(ctx, "file_item"),
             folder_item: FOLDER_ITEM.to_texture(ctx, "folder_item"),

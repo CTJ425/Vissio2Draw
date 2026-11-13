@@ -258,7 +258,7 @@ pub fn run_cli(args: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
     let out_dir = args.output;
     fs::create_dir_all(&out_dir)?;
 
-    println!("Visio2Draw (Rust) conversion started.");
+    println!("Visio2Draw conversion started.");
     println!("Output directory: {}", out_dir.display());
     println!("Format: {:?} | DPI: {}", args.format, args.dpi);
 
