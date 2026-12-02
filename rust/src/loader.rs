@@ -77,7 +77,7 @@ pub fn load_documents<P: AsRef<Path>>(path_or_dir: P) -> io::Result<Vec<(String,
                             .file_name()
                             .map(|s| s.to_string_lossy().to_lowercase())
                             .unwrap_or_else(|| label.to_lowercase());
-                        if seen.insert((base_key, doc.masters.len())) {
+                        if seen.insert((base_key, doc.masters.len(), doc.pages.len())) {
                             results.push((label, doc));
                         }
                     }

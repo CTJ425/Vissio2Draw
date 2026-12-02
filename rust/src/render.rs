@@ -143,10 +143,22 @@ pub fn de_boor(
     curve
 }
 
+#[derive(Debug, Clone)]
+pub struct RenderedMaster {
+    pub svg_bytes: Vec<u8>,
+    pub min_x: f64,
+    pub min_y: f64,
+    pub max_x: f64,
+    pub max_y: f64,
+    pub width_in: f64,
+    pub height_in: f64,
+}
+
 pub struct MasterRenderer<'a> {
     doc: &'a Document,
     master: &'a Master,
     dpi: u32,
+    pub suppress_text: bool,
     defs: Vec<String>,
     grad_count: usize,
     clip_count: usize,
@@ -164,6 +176,7 @@ impl<'a> MasterRenderer<'a> {
             doc,
             master,
             dpi,
+            suppress_text: false,
             defs: Vec::new(),
             grad_count: 0,
             clip_count: 0,
@@ -356,7 +369,7 @@ impl<'a> MasterRenderer<'a> {
         }
 
         // 3. Text
-        if !s.text.is_empty() && !s.hide_text {
+        if !self.suppress_text && !s.text.is_empty() && !s.hide_text {
             self.render_text(s, out);
         }
     }
@@ -799,13 +812,33 @@ impl<'a> MasterRenderer<'a> {
     }
 }
 
+pub fn render_master_svg_detailed(
+    doc: &Document,
+    master: &Master,
+    dpi: u32,
+    suppress_text: bool,
+) -> RenderedMaster {
+    let mut renderer = MasterRenderer::new(doc, master, dpi);
+    renderer.suppress_text = suppress_text;
+    let (svg_bytes, width_in, height_in) = renderer.render();
+    RenderedMaster {
+        svg_bytes,
+        min_x: renderer.min_x,
+        min_y: renderer.min_y,
+        max_x: renderer.max_x,
+        max_y: renderer.max_y,
+        width_in,
+        height_in,
+    }
+}
+
 pub fn render_master_svg(
     doc: &Document,
     master: &Master,
     dpi: u32,
 ) -> (Vec<u8>, f64, f64) {
-    let mut renderer = MasterRenderer::new(doc, master, dpi);
-    renderer.render()
+    let rm = render_master_svg_detailed(doc, master, dpi, false);
+    (rm.svg_bytes, rm.width_in, rm.height_in)
 }
 
 pub fn render_master_png(

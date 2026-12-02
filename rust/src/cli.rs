@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use clap::{Parser, ValueEnum};
 
+use crate::diagram::{export_drawio_diagram, DIAGRAM_PX_PER_INCH};
 use crate::drawio::{create_drawio_entry, export_drawio_library, is_banner_master, DrawioEntry, DEFAULT_PX_PER_INCH};
 use crate::loader::load_documents;
 use crate::model::Document;
@@ -12,6 +13,7 @@ use crate::render::{render_master_png, render_master_svg};
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutputFormat {
     Drawio,
+    Diagram,
     Svg,
     Png,
     All,
@@ -20,6 +22,7 @@ pub enum OutputFormat {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FormatSelection {
     pub drawio: bool,
+    pub diagram: bool,
     pub svg: bool,
     pub png: bool,
 }
@@ -29,21 +32,31 @@ impl OutputFormat {
         match self {
             OutputFormat::Drawio => FormatSelection {
                 drawio: true,
+                diagram: false,
+                svg: false,
+                png: false,
+            },
+            OutputFormat::Diagram => FormatSelection {
+                drawio: false,
+                diagram: true,
                 svg: false,
                 png: false,
             },
             OutputFormat::Svg => FormatSelection {
                 drawio: false,
+                diagram: false,
                 svg: true,
                 png: false,
             },
             OutputFormat::Png => FormatSelection {
                 drawio: false,
+                diagram: false,
                 svg: false,
                 png: true,
             },
             OutputFormat::All => FormatSelection {
                 drawio: true,
+                diagram: true,
                 svg: true,
                 png: true,
             },
@@ -53,7 +66,7 @@ impl OutputFormat {
 
 #[derive(Parser, Debug)]
 #[command(name = "Visio2Draw")]
-#[command(about = "Convert Visio stencils (.vss, .vssx, .vsd, .vsdx, .zip) to draw.io, SVG, and PNG.")]
+#[command(about = "Convert Visio stencils and diagrams (.vss, .vssx, .vsd, .vsdx, .zip) to draw.io, SVG, and PNG.")]
 pub struct CliArgs {
     #[arg(help = "Input files (.vss, .vssx, .vsd, .vsdx, .zip) or directories")]
     pub inputs: Vec<PathBuf>,
@@ -67,8 +80,11 @@ pub struct CliArgs {
     #[arg(long = "dpi", default_value_t = 150, help = "DPI for raster / metafile rendering")]
     pub dpi: u32,
 
-    #[arg(long = "px-per-inch", default_value_t = DEFAULT_PX_PER_INCH, help = "Pixels per inch in draw.io")]
+    #[arg(long = "px-per-inch", default_value_t = DEFAULT_PX_PER_INCH, help = "Pixels per inch in draw.io stencil library")]
     pub px_per_inch: f64,
+
+    #[arg(long = "diagram-px-per-inch", default_value_t = DIAGRAM_PX_PER_INCH, help = "Pixels per inch in .drawio diagram export")]
+    pub diagram_px_per_inch: f64,
 
     #[arg(long = "all-masters", default_value_t = false, help = "Include banner / copyright notice masters")]
     pub all_masters: bool,
@@ -87,6 +103,7 @@ pub struct ConvertOptions<'a> {
     pub dpi: u32,
     pub all_masters: bool,
     pub px_per_inch: f64,
+    pub diagram_px_per_inch: f64,
     pub custom_name: Option<&'a str>,
     pub is_multi_doc: bool,
 }
@@ -101,7 +118,9 @@ fn resolve_base_name(label: &str, custom_name: Option<&str>, is_multi_doc: bool)
         let trimmed = raw_custom.trim();
         if !trimmed.is_empty() {
             let without_ext = trimmed
-                .strip_suffix(".xml")
+                .strip_suffix(".drawio")
+                .or_else(|| trimmed.strip_suffix(".DRAWIO"))
+                .or_else(|| trimmed.strip_suffix(".xml"))
                 .or_else(|| trimmed.strip_suffix(".XML"))
                 .or_else(|| trimmed.strip_suffix(".svg"))
                 .or_else(|| trimmed.strip_suffix(".SVG"))
@@ -152,10 +171,40 @@ pub fn process_document<F: Fn(&str)>(
     let px_per_inch = opts.px_per_inch;
 
     log_fn(&format!(
-        "\nProcessing '{}' ({} masters)...",
+        "\nProcessing '{}' ({} masters, {} pages)...",
         label,
-        doc.masters.len()
+        doc.masters.len(),
+        doc.pages.len()
     ));
+
+    // 1. Editable .drawio Diagram Export
+    if formats.diagram {
+        if !doc.pages.is_empty() {
+            let diagram_path = out_dir.join(format!("{}.drawio", base_name));
+            match export_drawio_diagram(doc, &diagram_path, dpi, opts.diagram_px_per_inch, &log_fn) {
+                Ok(page_count) => {
+                    log_fn(&format!(
+                        "  -> Exported draw.io diagram ({} page(s)): {}",
+                        page_count,
+                        diagram_path.display()
+                    ));
+                }
+                Err(e) => {
+                    log_fn(&format!("  Error exporting draw.io diagram: {}", e));
+                }
+            }
+        } else {
+            log_fn(&format!(
+                "  [Skip Diagram] No drawing pages found in '{}' (stencil-only or unsupported binary .vsd).",
+                label
+            ));
+        }
+    }
+
+    // 2. Stencil Library / SVG / PNG Master Export
+    if !(formats.drawio || formats.svg || formats.png) {
+        return;
+    }
 
     let mut masters_to_convert = Vec::new();
     for m in &doc.masters {
@@ -276,6 +325,7 @@ pub fn run_cli(args: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
                     dpi: args.dpi,
                     all_masters: args.all_masters,
                     px_per_inch: args.px_per_inch,
+                    diagram_px_per_inch: args.diagram_px_per_inch,
                     custom_name: args.name.as_deref(),
                     is_multi_doc,
                 };
@@ -298,4 +348,98 @@ pub fn run_cli(args: CliArgs) -> Result<(), Box<dyn std::error::Error>> {
         out_dir.display()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{Page, Shape};
+
+    #[test]
+    fn test_resolve_base_name_strips_drawio() {
+        assert_eq!(
+            resolve_base_name("arch.vsdx", Some("MyArch.drawio"), false),
+            "MyArch"
+        );
+        assert_eq!(
+            resolve_base_name("arch.vsdx", Some("MyArch.DRAWIO"), false),
+            "MyArch"
+        );
+    }
+
+    #[test]
+    fn test_process_document_masterless_diagram_and_pageless_stencil() {
+        let tmp = tempfile::tempdir().unwrap();
+
+        // 1. 0 masters, 1 page -> diagram export succeeds
+        let mut doc_diag = Document::new();
+        let mut page = Page::new(0, "P1".to_string());
+        let mut s = Shape::new(1);
+        s.pinx = 2.0;
+        s.piny = 2.0;
+        s.width = 1.0;
+        s.height = 1.0;
+        s.locx = 0.5;
+        s.locy = 0.5;
+        s.text = "Node".to_string();
+        page.insert_shape(s);
+        page.build_tree();
+        doc_diag.pages.push(page);
+
+        let opts_diag = ConvertOptions {
+            out_dir: tmp.path(),
+            formats: FormatSelection {
+                drawio: true,
+                diagram: true,
+                svg: false,
+                png: false,
+            },
+            dpi: 96,
+            all_masters: false,
+            px_per_inch: DEFAULT_PX_PER_INCH,
+            diagram_px_per_inch: DIAGRAM_PX_PER_INCH,
+            custom_name: Some("Masterless"),
+            is_multi_doc: false,
+        };
+        process_document("m.vsdx", &doc_diag, &opts_diag, |_| {});
+        assert!(tmp.path().join("Masterless.drawio").exists());
+        assert!(!tmp.path().join("Masterless.xml").exists());
+
+        // 2. 1 master, 0 pages -> skips .drawio cleanly and exports .xml stencil library
+        let mut doc_stencil = Document::new();
+        let mut master = crate::model::Master::new(1, "Box".to_string());
+        let mut ms = Shape::new(1);
+        ms.pinx = 1.0;
+        ms.piny = 1.0;
+        ms.width = 2.0;
+        ms.height = 1.0;
+        ms.locx = 1.0;
+        ms.locy = 0.5;
+        let mut g = crate::model::Geom::default();
+        g.rows.push((1, crate::model::GeomRow::M(0.0, 0.0)));
+        g.rows.push((2, crate::model::GeomRow::L(2.0, 1.0)));
+        ms.geoms.push(g);
+        master.insert_shape(ms);
+        master.build_tree();
+        doc_stencil.masters.push(master);
+
+        let opts_stencil = ConvertOptions {
+            out_dir: tmp.path(),
+            formats: FormatSelection {
+                drawio: true,
+                diagram: true,
+                svg: false,
+                png: false,
+            },
+            dpi: 96,
+            all_masters: false,
+            px_per_inch: DEFAULT_PX_PER_INCH,
+            diagram_px_per_inch: DIAGRAM_PX_PER_INCH,
+            custom_name: Some("StencilOnly"),
+            is_multi_doc: false,
+        };
+        process_document("s.vssx", &doc_stencil, &opts_stencil, |_| {});
+        assert!(!tmp.path().join("StencilOnly.drawio").exists());
+        assert!(tmp.path().join("StencilOnly.xml").exists());
+    }
 }

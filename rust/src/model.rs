@@ -209,6 +209,8 @@ pub struct Shape {
     pub internal_ids: HashMap<u32, u32>,
     pub internal_order: Option<Vec<u32>>,
     pub seq: usize,
+    pub present_cells: HashSet<String>,
+    pub layer_member: Option<String>,
 }
 
 impl Shape {
@@ -249,7 +251,112 @@ impl Shape {
             internal_ids: HashMap::new(),
             internal_order: None,
             seq: 0,
+            present_cells: HashSet::new(),
+            layer_member: None,
         }
+    }
+}
+
+/// Build a hierarchical shape tree from flat shape map while preserving document Z-order.
+pub fn build_shape_tree(shapes: &HashMap<u32, Shape>, order: Option<&[u32]>) -> Vec<Shape> {
+    let mut parent_to_children: HashMap<u32, Vec<u32>> = HashMap::new();
+    let mut tops = Vec::new();
+
+    for s in shapes.values() {
+        if s.parent != 0 && s.parent != s.id && shapes.contains_key(&s.parent) {
+            parent_to_children.entry(s.parent).or_default().push(s.id);
+        } else {
+            tops.push(s.id);
+        }
+    }
+
+    fn order_ids(ids: &mut [u32], order: Option<&[u32]>, shapes: &HashMap<u32, Shape>) {
+        let pos: HashMap<u32, usize> = order
+            .map(|ord| ord.iter().enumerate().map(|(i, &id)| (id, i)).collect())
+            .unwrap_or_default();
+        ids.sort_by_key(|id| {
+            let ord_idx = pos.get(id).copied().unwrap_or(usize::MAX);
+            let seq = shapes.get(id).map(|s| s.seq).unwrap_or(usize::MAX);
+            (ord_idx, seq)
+        });
+    }
+
+    fn assemble(
+        sid: u32,
+        shapes: &HashMap<u32, Shape>,
+        parent_to_children: &HashMap<u32, Vec<u32>>,
+    ) -> Option<Shape> {
+        let s = shapes.get(&sid)?;
+        let mut node = s.clone();
+        node.children.clear();
+        if let Some(child_ids) = parent_to_children.get(&sid) {
+            let mut c_ids = child_ids.clone();
+            order_ids(&mut c_ids, s.child_order.as_deref(), shapes);
+            for cid in c_ids {
+                if let Some(child_node) = assemble(cid, shapes, parent_to_children) {
+                    node.children.push(child_node);
+                }
+            }
+        }
+        Some(node)
+    }
+
+    order_ids(&mut tops, order, shapes);
+    let mut top_shapes = Vec::new();
+    for tid in tops {
+        if let Some(node) = assemble(tid, shapes, &parent_to_children) {
+            top_shapes.push(node);
+        }
+    }
+    top_shapes
+}
+
+#[derive(Debug, Clone)]
+pub struct Connect {
+    pub from_sheet: u32,
+    pub from_cell: String,
+    pub to_sheet: u32,
+    pub to_cell: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct Page {
+    pub id: u32,
+    pub name: String,
+    pub width_in: f64,
+    pub height_in: f64,
+    pub is_background: bool,
+    pub shapes: HashMap<u32, Shape>,
+    pub order: Option<Vec<u32>>,
+    pub top: Vec<Shape>,
+    pub connects: Vec<Connect>,
+    next_seq: usize,
+}
+
+impl Page {
+    pub fn new(id: u32, name: String) -> Self {
+        Self {
+            id,
+            name,
+            width_in: 11.0,
+            height_in: 8.5,
+            is_background: false,
+            shapes: HashMap::new(),
+            order: None,
+            top: Vec::new(),
+            connects: Vec::new(),
+            next_seq: 0,
+        }
+    }
+
+    pub fn insert_shape(&mut self, mut s: Shape) {
+        s.seq = self.next_seq;
+        self.next_seq += 1;
+        self.shapes.insert(s.id, s);
+    }
+
+    pub fn build_tree(&mut self) {
+        self.top = build_shape_tree(&self.shapes, self.order.as_deref());
     }
 }
 
@@ -284,66 +391,14 @@ impl Master {
     }
 
     pub fn build_tree(&mut self) {
-        // Build child relationships
-        // Shape IDs organized by parent
-        let mut parent_to_children: HashMap<u32, Vec<u32>> = HashMap::new();
-        let mut tops = Vec::new();
-
-        for s in self.shapes.values() {
-            if s.parent != 0 && s.parent != s.id && self.shapes.contains_key(&s.parent) {
-                parent_to_children.entry(s.parent).or_default().push(s.id);
-            } else {
-                tops.push(s.id);
-            }
-        }
-
-        // Helper to sort ids by explicit order first, then insertion sequence (preserving document Z-order)
-        fn order_ids(ids: &mut [u32], order: Option<&[u32]>, shapes: &HashMap<u32, Shape>) {
-            let pos: HashMap<u32, usize> = order
-                .map(|ord| ord.iter().enumerate().map(|(i, &id)| (id, i)).collect())
-                .unwrap_or_default();
-            ids.sort_by_key(|id| {
-                let ord_idx = pos.get(id).copied().unwrap_or(usize::MAX);
-                let seq = shapes.get(id).map(|s| s.seq).unwrap_or(usize::MAX);
-                (ord_idx, seq)
-            });
-        }
-
-        // Recursively construct tree nodes
-        fn assemble(
-            sid: u32,
-            shapes: &HashMap<u32, Shape>,
-            parent_to_children: &HashMap<u32, Vec<u32>>,
-        ) -> Option<Shape> {
-            let s = shapes.get(&sid)?;
-            let mut node = s.clone();
-            node.children.clear();
-            if let Some(child_ids) = parent_to_children.get(&sid) {
-                let mut c_ids = child_ids.clone();
-                order_ids(&mut c_ids, s.child_order.as_deref(), shapes);
-                for cid in c_ids {
-                    if let Some(child_node) = assemble(cid, shapes, parent_to_children) {
-                        node.children.push(child_node);
-                    }
-                }
-            }
-            Some(node)
-        }
-
-        order_ids(&mut tops, self.order.as_deref(), &self.shapes);
-        let mut top_shapes = Vec::new();
-        for tid in tops {
-            if let Some(node) = assemble(tid, &self.shapes, &parent_to_children) {
-                top_shapes.push(node);
-            }
-        }
-        self.top = top_shapes;
+        self.top = build_shape_tree(&self.shapes, self.order.as_deref());
     }
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct Document {
     pub masters: Vec<Master>,
+    pub pages: Vec<Page>,
     pub styles: HashMap<u32, Style>,
     pub theme: Option<String>,
     pub source: String,

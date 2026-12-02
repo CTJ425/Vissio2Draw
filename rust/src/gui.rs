@@ -5,6 +5,7 @@ use std::thread;
 use eframe::egui;
 
 use crate::cli::{process_document, ConvertOptions, FormatSelection};
+use crate::diagram::DIAGRAM_PX_PER_INCH;
 use crate::drawio::DEFAULT_PX_PER_INCH;
 use crate::icons::UiIcons;
 use crate::loader::load_documents;
@@ -86,6 +87,7 @@ pub struct Visio2DrawApp {
     output_dir: String,
     custom_name: String,
     fmt_drawio: bool,
+    fmt_diagram: bool,
     fmt_svg: bool,
     fmt_png: bool,
     dpi_str: String,
@@ -108,6 +110,7 @@ impl Default for Visio2DrawApp {
             output_dir: "output".to_string(),
             custom_name: String::new(),
             fmt_drawio: true,
+            fmt_diagram: true,
             fmt_svg: false,
             fmt_png: false,
             dpi_str: "150".to_string(),
@@ -208,11 +211,12 @@ impl Visio2DrawApp {
 
         let formats = FormatSelection {
             drawio: self.fmt_drawio,
+            diagram: self.fmt_diagram,
             svg: self.fmt_svg,
             png: self.fmt_png,
         };
 
-        if !formats.drawio && !formats.svg && !formats.png {
+        if !formats.drawio && !formats.diagram && !formats.svg && !formats.png {
             self.logs
                 .push("[錯誤] 請至少勾選一種輸出格式 (draw.io, SVG 或 PNG)。".to_string());
             self.status_text = "錯誤：請至少勾選一種輸出格式".to_string();
@@ -276,6 +280,7 @@ impl Visio2DrawApp {
                 dpi,
                 all_masters,
                 px_per_inch,
+                diagram_px_per_inch: DIAGRAM_PX_PER_INCH,
                 custom_name: custom_opt,
                 is_multi_doc,
             };
@@ -1056,7 +1061,8 @@ impl eframe::App for Visio2DrawApp {
                                     .clicked()
                                     {
                                         if let Some(save_path) = rfd::FileDialog::new()
-                                            .add_filter("draw.io 圖庫", &["xml"])
+                                            .add_filter("draw.io 架構圖", &["drawio"])
+                                            .add_filter("draw.io 元件庫", &["xml"])
                                             .save_file()
                                         {
                                             if let Some(parent) = save_path.parent() {
@@ -1085,6 +1091,13 @@ impl eframe::App for Visio2DrawApp {
                                         .size(12.0),
                                 );
                                 ui.add_space(3.0);
+                                pixel_checkbox(
+                                    ui,
+                                    &mut self.fmt_diagram,
+                                    "draw.io 架構圖 (.drawio)",
+                                    icons,
+                                    &pal,
+                                );
                                 pixel_checkbox(
                                     ui,
                                     &mut self.fmt_drawio,

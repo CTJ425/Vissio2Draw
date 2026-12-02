@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cli;
+mod diagram;
 mod drawio;
 mod gdiplus;
 mod gui;
